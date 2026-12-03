@@ -205,6 +205,21 @@ object FinanceCalculator {
             if (sub.status != SubscriptionStatus.ACTIVE) continue
             var cursor = effectiveDueDate(sub) ?: continue
 
+            // Jump most of the way for day-based cycles so stale dates cannot
+            // exhaust the sequential correction guard below.
+            val daysPerCycle = when (sub.cycle) {
+                BillingCycle.WEEKLY -> 7
+                BillingCycle.BIWEEKLY -> 14
+                BillingCycle.CUSTOM_DAYS -> sub.customCycleDays.coerceAtLeast(1)
+                else -> null
+            }
+            if (daysPerCycle != null) {
+                val daysBehind = cursor.daysUntil(monthStart)
+                if (daysBehind > 0) {
+                    cursor = cursor.plus(DatePeriod(days = (daysBehind / daysPerCycle) * daysPerCycle))
+                }
+            }
+
             // If the renewal date is before this month, step forward until >= monthStart
             var guard = 0
             while (cursor < monthStart && guard < 200) {
