@@ -94,6 +94,23 @@ class FinanceCalculatorTest {
     }
 
     @Test
+    fun staleDailyRecurrenceStillAppearsInCurrentMonth() {
+        val daily = Subscription(
+            id = "daily",
+            name = "Daily synthetic",
+            amount = 1.0,
+            cycle = BillingCycle.CUSTOM_DAYS,
+            customCycleDays = 1,
+            nextRenewalDate = "2026-03-01",
+        )
+
+        val november = FinanceCalculator.renewalsInMonth(listOf(daily), 2026, 11)
+
+        assertEquals(30, november.size)
+        assertTrue(november[30]?.any { it.id == "daily" } == true)
+    }
+
+    @Test
     fun projects12MonthsCashflow() {
         val ref = LocalDate(2026, 11, 20)
         val vault = RecurraVault(
